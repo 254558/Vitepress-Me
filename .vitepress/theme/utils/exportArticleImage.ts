@@ -1,5 +1,5 @@
 interface ContentItem {
-  type: 'heading' | 'body'
+  type: 'heading' | 'body' | 'empty'
   text: string
 }
 
@@ -79,7 +79,13 @@ function collectContent(): { title: string; items: ContentItem[] } {
     if (el.tagName === 'H1' || el.tagName === 'HR') continue
 
     const text = getText(el).replace(/\u200b/g, '')
-    if (!text.trim()) continue
+    if (!text.trim()) {
+      // 保留空段落（&nbsp; / <br>），导出图片时维持组与组之间的间距
+      if (el.tagName === 'P' || el.tagName === 'DIV') {
+        items.push({ type: 'empty', text: '' })
+      }
+      continue
+    }
 
     items.push({
       type: el.tagName === 'H2' || el.tagName === 'H3' ? 'heading' : 'body',
@@ -164,6 +170,16 @@ function layoutArticle() {
   })
 
   for (const item of items) {
+    if (item.type === 'empty') {
+      blocks.push({
+        lines: [''],
+        font: BODY_FONT,
+        lineHeight: BODY_LINE_HEIGHT,
+        gapAfter: PARAGRAPH_GAP,
+      })
+      continue
+    }
+
     if (item.type === 'heading') {
       ctx.font = HEADING_FONT
       blocks.push({
