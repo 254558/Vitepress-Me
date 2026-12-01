@@ -29,7 +29,12 @@ function articleApiPlugin() {
         return filePath
       }
 
-      function readJsonBody(req: any, res: any, callback: (payload: any) => Promise<void>) {
+      function readJsonBody(
+        req: any,
+        res: any,
+        callback: (payload: any) => Promise<void>,
+        limit = 2 * 1024 * 1024,
+      ) {
         let body = ''
         let tooLarge = false
 
@@ -37,9 +42,9 @@ function articleApiPlugin() {
         req.on('data', (chunk: string) => {
           if (tooLarge) return
           body += chunk
-          if (body.length > 2 * 1024 * 1024) {
+          if (body.length > limit) {
             tooLarge = true
-            sendJson(res, 413, { error: '内容太大（超过 2MB）' })
+            sendJson(res, 413, { error: '内容太大' })
           }
         })
 
@@ -157,6 +162,62 @@ function articleApiPlugin() {
           sendJson(res, 200, { ok: true })
         })
       })
+
+      // 把导出的长图保存到 public/exports/
+      server.middlewares.use('/__export', (req: any, res: any) => {
+        if (req.method !== 'POST') {
+          sendJson(res, 405, { error: 'Method Not Allowed' })
+          return
+        }
+
+        readJsonBody(
+          req,
+          res,
+          async (payload) => {
+            const title =
+              typeof payload.title === 'string' ? payload.title : ''
+            const dataUrl =
+              typeof payload.dataUrl === 'string' ? payload.dataUrl : ''
+
+            const match = dataUrl.match(/^data:image\/png;base64,(.+)$/)
+            if (!match) throw new Error('图片数据不合法')
+
+            const buffer = Buffer.from(match[1] as string, 'base64')
+            if (!buffer.length) throw new Error('图片数据为空')
+            if (buffer.length > 30 * 1024 * 1024) {
+              throw new Error('图片太大')
+            }
+
+            const safeTitle =
+              title
+                .trim()
+                .replace(/[\\/:*?"<>|\u0000-\u001f\u200b]/g, ' ')
+                .replace(/\s+/g, ' ')
+                .trim()
+                .slice(0, 120) || 'article'
+
+            const exportsDir = path.resolve(
+              process.cwd(),
+              'public',
+              'exports',
+            )
+            const filePath = path.resolve(exportsDir, `${safeTitle}.png`)
+            if (path.dirname(filePath) !== exportsDir) {
+              throw new Error('标题不合法')
+            }
+
+            await fs.mkdir(exportsDir, { recursive: true })
+            await fs.writeFile(filePath, buffer)
+
+            sendJson(res, 200, {
+              ok: true,
+              file: `public/exports/${safeTitle}.png`,
+              url: `/exports/${encodeURIComponent(`${safeTitle}.png`)}`,
+            })
+          },
+          30 * 1024 * 1024,
+        )
+      })
     },
   }
 }
@@ -182,6 +243,10 @@ export default defineConfig({
   markdown: {
     theme: "github-dark",
     lineNumbers: true,
-    math: true
+    math: true,
+    // 单个换行也渲染成换行，保证中英文各占一行
+    config: (md) => {
+      md.options.breaks = true
+    },
   },
 });

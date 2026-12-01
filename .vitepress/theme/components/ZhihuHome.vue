@@ -92,14 +92,15 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .zh-home {
-  padding: 24px 24px 56px;
-  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC',
-    'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  padding: 24px 40px 56px;
+  font-family: 'Avenir Next', 'Proxima Nova', -apple-system, BlinkMacSystemFont,
+    'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue',
+    Arial, sans-serif;
 }
 
 .zh-layout {
-  max-width: 1280px;
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
 }
 
 .zh-feed {

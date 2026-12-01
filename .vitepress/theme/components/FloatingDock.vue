@@ -1,22 +1,20 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, withBase } from 'vitepress'
-import EditArticleModal from './EditArticleModal.vue'
-import NewArticleModal from './NewArticleModal.vue'
+import { editorState } from '../composables/editorState'
+import ExportImageModal from './ExportImageModal.vue'
 
 interface DockItem {
   key: string
   label: string
   paths: string[]
   primary?: boolean
-  danger?: boolean
 }
 
 const canCreate = import.meta.env.DEV
 const route = useRoute()
 
-const showNewModal = ref(false)
-const showEditModal = ref(false)
+const showExportModal = ref(false)
 const showDeleteConfirm = ref(false)
 const deleting = ref(false)
 const deleteError = ref('')
@@ -43,15 +41,6 @@ const items: DockItem[] = [
     ],
   },
   {
-    key: 'shuffle',
-    label: '换一批',
-    paths: [
-      'M16 4h2v6h-2zm-2-2h2v2h-2zm0 2h2v8h-2zM4 8H2v5h2z',
-      'M4 6h16v2H4zm4 14H6v-6h2zm2 2H8v-2h2zm0-2H8v-8h2zm10-4h2v-5h-2z',
-      'M20 18H4v-2h16z',
-    ],
-  },
-  {
     key: 'new',
     label: '新增文章',
     paths: ['M13 11h7v2h-7v7h-2v-7H4v-2h7V4h2v7Z'],
@@ -70,27 +59,64 @@ const items: DockItem[] = [
     paths: [
       'M18 22H6V20H18V22ZM9 6H15V4H17V6H22V8H20V20H18V8H6V20H4V8H2V6H7V4H9V6ZM15 4H9V2H15V4Z',
     ],
-    danger: true,
   },
   {
-    key: 'top',
-    label: '回到顶部',
+    key: 'export',
+    label: '导出为图片',
     paths: [
-      'M11 20h2V4h-2zm2-12h2V6h-2zm2 2h2V8h-2zm2 2h2v-2h-2zm-6-4H9V6h2z',
-      'M15 10H7V8h8zm2 2H5v-2h12z',
+      'M21 15v4h-2v-4zm-2 4v2H5v-2zM5 15v4H3v-4zm8-12v14h-2V3z',
+      'M7 11v2h10v-2zm2 2v2h2v-2zm4 0v2h2v-2z',
+      'M15 11v2h2v-2z',
+    ],
+  },
+  {
+    key: 'save',
+    label: '保存',
+    paths: [
+      'M10 18H8v-2h2v2Zm-2-2H6v-2h2v2Zm4-2v2h-2v-2h2Zm-6 0H4v-2h2v2Zm8 0h-2v-2h2v2Zm2-2h-2v-2h2v2Zm2-2h-2V8h2v2Zm2-2h-2V6h2v2Z',
+    ],
+    primary: true,
+  },
+  {
+    key: 'cancel',
+    label: '取消',
+    paths: [
+      'M7 19H5V17H7V19ZM19 19H17V17H19V19ZM9 15V17H7V15H9ZM17 17H15V15H17V17ZM11 15H9V13H11V15ZM15 15H13V13H15V15ZM13 13H11V11H13V13ZM11 11H9V9H11V11ZM15 11H13V9H15V11ZM9 9H7V7H9V9ZM17 9H15V7H17V9ZM7 7H5V5H7V7ZM19 7H17V5H19V7Z',
     ],
   },
 ]
 
-const dockItems = computed(() =>
-  items.filter((item) => {
+const dockItems = computed<DockItem[]>(() => {
+  // 编辑状态：Dock 只显示保存 / 取消
+  if (editorState.active) {
+    return items
+      .filter((item) => ['save', 'cancel'].includes(item.key))
+      .map((item) =>
+        item.key === 'save'
+          ? {
+              ...item,
+              label: editorState.saving
+                ? '保存中…'
+                : editorState.mode === 'create'
+                  ? '发布'
+                  : '保存',
+            }
+          : item,
+      )
+  }
+
+  return items.filter((item) => {
+    if (item.key === 'save' || item.key === 'cancel') return false
     if (item.key === 'new' && !canCreate) return false
     if (item.key === 'edit' || item.key === 'delete') {
       return canCreate && currentArticlePath.value !== null
     }
+    if (item.key === 'export') {
+      return currentArticlePath.value !== null
+    }
     return true
-  }),
-)
+  })
+})
 
 function goHome() {
   const home = withBase('/')
@@ -99,19 +125,6 @@ function goHome() {
   } else {
     window.location.href = home
   }
-}
-
-function shuffle() {
-  const home = withBase('/')
-  if (window.location.pathname === home) {
-    window.location.reload()
-  } else {
-    window.location.href = home
-  }
-}
-
-function scrollTop() {
-  window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 
 function openDeleteConfirm() {
@@ -150,25 +163,39 @@ async function deleteArticle() {
 }
 
 function onClick(key: string) {
+  if (key === 'save') {
+    if (!editorState.saving) {
+      window.dispatchEvent(new CustomEvent('zh-editor-save'))
+    }
+    return
+  }
+  if (key === 'cancel') {
+    window.dispatchEvent(new CustomEvent('zh-editor-cancel'))
+    return
+  }
   if (key === 'home') goHome()
-  else if (key === 'shuffle') shuffle()
-  else if (key === 'new') showNewModal.value = true
-  else if (key === 'edit') showEditModal.value = true
+  else if (key === 'new') {
+    window.location.href = withBase('/new.html')
+  }
+  else if (key === 'edit') {
+    window.dispatchEvent(new CustomEvent('zh-edit-article'))
+  }
   else if (key === 'delete') openDeleteConfirm()
-  else if (key === 'top') scrollTop()
+  else if (key === 'export') showExportModal.value = true
 }
 
-function onNewSaved(url: string) {
-  showNewModal.value = false
-  window.setTimeout(() => {
-    window.location.href = url
-  }, 400)
-}
+let toastTimer: number | undefined
+watch(
+  () => editorState.error,
+  (message) => {
+    if (!message) return
+    window.clearTimeout(toastTimer)
+    toastTimer = window.setTimeout(() => {
+      editorState.error = ''
+    }, 3000)
+  },
+)
 
-function onEditSaved() {
-  showEditModal.value = false
-  window.location.reload()
-}
 </script>
 
 <template>
@@ -178,8 +205,9 @@ function onEditSaved() {
       :key="item.key"
       type="button"
       class="zh-dock-item"
-      :class="{ 'is-primary': item.primary, 'is-danger': item.danger }"
+      :class="{ 'is-primary': item.primary }"
       :aria-label="item.label"
+      :disabled="item.key === 'save' && editorState.saving"
       @click="onClick(item.key)"
     >
       <svg
@@ -193,18 +221,16 @@ function onEditSaved() {
       <span class="zh-dock-tip">{{ item.label }}</span>
     </button>
 
-    <NewArticleModal
-      v-if="showNewModal"
-      @close="showNewModal = false"
-      @saved="onNewSaved"
+    <ExportImageModal
+      v-if="showExportModal"
+      @close="showExportModal = false"
     />
 
-    <EditArticleModal
-      v-if="showEditModal && currentArticlePath"
-      :path="currentArticlePath"
-      @close="showEditModal = false"
-      @saved="onEditSaved"
-    />
+    <Teleport to="body">
+      <div v-if="editorState.error" class="zh-editor-toast">
+        {{ editorState.error }}
+      </div>
+    </Teleport>
 
     <Teleport to="body">
       <div
@@ -285,6 +311,11 @@ function onEditSaved() {
   background: #f2f5f8;
 }
 
+.zh-dock-item:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .zh-dock-item.is-primary {
   background: #0084ff;
   color: #fff;
@@ -292,14 +323,6 @@ function onEditSaved() {
 
 .zh-dock-item.is-primary:hover {
   background: #0077e6;
-}
-
-.zh-dock-item.is-danger {
-  color: #f1403c;
-}
-
-.zh-dock-item.is-danger:hover {
-  background: #fef0f0;
 }
 
 .zh-dock-item svg {
@@ -327,6 +350,21 @@ function onEditSaved() {
 
 .zh-dock-item:hover .zh-dock-tip {
   opacity: 1;
+}
+
+/* ---------- 编辑错误提示 ---------- */
+.zh-editor-toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  z-index: 70;
+  padding: 10px 16px;
+  border: 1px solid rgba(241, 64, 60, 0.35);
+  background: #fff;
+  color: #f1403c;
+  font-size: 13px;
+  box-shadow: 0 8px 30px rgba(18, 18, 18, 0.12);
+  transform: translateX(-50%);
 }
 
 /* ---------- 删除确认弹窗 ---------- */

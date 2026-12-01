@@ -150,8 +150,10 @@
    知乎风格主题
    ============================================================ */
 :root {
-  --vp-font-family-base: -apple-system, BlinkMacSystemFont, "PingFang SC",
-    "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  /* 英文用接近 Proxima Nova 的几何无衬线字体，中文自动回退到苹方 */
+  --vp-font-family-base: "Avenir Next", "Proxima Nova", -apple-system,
+    BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Helvetica Neue", Arial, sans-serif;
   --vp-nav-height: 52px;
   --vp-nav-bg-color: #ffffff;
   --vp-local-nav-bg-color: #ffffff;
@@ -177,6 +179,15 @@ body {
 *::before,
 *::after {
   border-radius: 0 !important;
+}
+
+/* 所见即所得编辑：保持原排版，只显示光标 */
+.zh-wysiwyg-editing {
+  caret-color: #0084ff;
+}
+
+.zh-wysiwyg-editing:focus {
+  outline: none;
 }
 
 .VPApp {
@@ -257,8 +268,8 @@ body {
 .VPContent,
 .VPContent.has-sidebar {
   padding-top: 0 !important;
-  /* 给左侧 Dock 让出空间 */
-  padding-left: 128px !important;
+  /* 给左侧 Dock 让出空间，只留一点空隙 */
+  padding-left: 82px !important;
 }
 
 /* ---------- 首页容器 ---------- */
@@ -279,60 +290,43 @@ body {
   }
 
   .VPContent.has-sidebar {
-    padding-left: 0 !important;
+    padding-left: 82px !important;
   }
 
   .VPDoc {
-    padding: 24px 24px 64px !important;
+    padding: 24px 40px 64px !important;
   }
 
   .VPDoc .container {
-    max-width: 1200px;
+    /* 与首页信息流同宽，并同样向左靠齐 */
+    max-width: none !important;
+    margin: 0 !important;
   }
 
   .VPDoc .content {
-    padding-left: 0;
-  }
-
-  .VPDoc .content,
-  .VPDoc .content-container {
-    max-width: 1100px !important;
+    width: 100%;
+    max-width: none !important;
+    padding: 0 !important;
   }
 
   .VPDoc .content-container {
+    width: 100%;
+    max-width: none !important;
     padding: 32px;
     border-radius: 4px;
     background: #fff;
     box-shadow: 0 1px 2px rgba(18, 18, 18, 0.06);
   }
 
+  /* 文章页不需要右侧目录栏 */
   .VPDoc .aside {
-    max-width: 296px;
-    padding-left: 32px;
-  }
-
-  .VPDocAside {
-    padding: 16px;
-    border-radius: 4px;
-    background: #fff;
-    box-shadow: 0 1px 2px rgba(18, 18, 18, 0.06);
-  }
-
-  .VPDocAside .outline-title {
-    font-weight: 600;
-  }
-
-  /* 没有标题目录时隐藏右侧空卡片 */
-  .VPDoc .aside:has(.VPDocOutlineItem:empty) {
-    display: none;
+    display: none !important;
   }
 }
 
 /* ---------- 文章底部上一篇 / 下一篇 ---------- */
 .VPDocFooter {
   margin-top: 32px;
-  padding-top: 16px;
-  border-top: 1px solid #ebebeb;
 }
 
 .VPDocFooter .prev-next {
@@ -383,39 +377,48 @@ body {
 /* ---------- 正文排版 ---------- */
 .vp-doc {
   color: #121212;
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 400;
   line-height: 1.8;
 }
 
 .vp-doc h1 {
-  margin: 0 0 22px;
+  margin: 0 0 24px;
   padding: 0;
   border: 0;
   color: #121212;
-  font-size: 30px;
+  font-size: 32px;
   font-weight: 700;
   line-height: 1.35;
   letter-spacing: 0;
 }
 
 .vp-doc h2 {
-  margin: 36px 0 16px;
+  margin: 38px 0 18px;
   padding: 0;
   border-top: 0;
   color: #121212;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
 }
 
 .vp-doc h3 {
-  margin: 28px 0 12px;
-  font-size: 20px;
+  margin: 30px 0 14px;
+  font-size: 22px;
   font-weight: 700;
 }
 
 .vp-doc p {
-  margin: 18px 0;
+  margin: 26px 0;
+  /* 英文字母的视觉大小小于汉字，正文略微放大以平衡 */
+  font-size: 21px;
+  line-height: 1.8;
+}
+
+/* 中文段落常被 **加粗**：保持常规字重和 20px 字号 */
+.vp-doc p strong {
+  font-size: 20px;
+  font-weight: 400;
 }
 
 .vp-doc a {
@@ -430,20 +433,6 @@ body {
 /* 隐藏双语分隔线，更接近知乎回答的连续排版 */
 .vp-doc hr {
   display: none;
-}
-
-/* 文章页返回首页 */
-.zh-back-home {
-  display: inline-block;
-  margin-bottom: 16px;
-  color: #8590a6;
-  font-size: 14px;
-  line-height: 22px;
-  text-decoration: none;
-}
-
-.zh-back-home:hover {
-  color: #0084ff;
 }
 
 /* 站点页脚在知乎风格中不需要 */
