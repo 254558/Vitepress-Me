@@ -35,7 +35,7 @@ const BODY_FONT =
   '400 40px "Avenir Next", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif'
 const BODY_LINE_HEIGHT = 76
 
-const PARAGRAPH_GAP = 40
+const PARAGRAPH_GAP = 34
 
 function getText(el: Element): string {
   let text = ''

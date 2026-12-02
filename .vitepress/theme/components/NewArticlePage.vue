@@ -208,7 +208,7 @@ onBeforeUnmount(() => {
 }
 
 .zh-new-body > * {
-  margin: 26px 0;
+  margin: 22px 0;
 }
 
 .zh-new-body > *:first-child {

@@ -409,7 +409,7 @@ body {
 }
 
 .vp-doc p {
-  margin: 26px 0;
+  margin: 22px 0;
   /* 英文字母的视觉大小小于汉字，正文略微放大以平衡 */
   font-size: 21px;
   line-height: 1.8;
