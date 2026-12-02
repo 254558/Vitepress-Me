@@ -278,14 +278,6 @@ watch(
   flex-direction: column;
   align-items: center;
   gap: 10px;
-  padding: 14px 10px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.72);
-  box-shadow:
-    0 12px 32px rgba(18, 18, 18, 0.14),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.6);
-  backdrop-filter: blur(18px) saturate(1.5);
-  -webkit-backdrop-filter: blur(18px) saturate(1.5);
   transform: translateY(-50%);
 }
 
